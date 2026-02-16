@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shradha AI</title>
+    <style>
+        :root {
+            --glow-color: #ff007f;
+            --bg-color: #0a0a0a;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .orb-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin-bottom: 30px;
+        }
+
+        /* Glowing Orb Effect */
+        .orb {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff007f, #7a003c);
+            box-shadow: 0 0 50px var(--glow-color), 0 0 100px var(--glow-color);
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 80px var(--glow-color), 0 0 150px var(--glow-color); }
+        }
+
+        .status {
+            text-shadow: 0 0 10px var(--glow-color);
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: transparent;
+            border: 2px solid var(--glow-color);
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 0 10px var(--glow-color);
+        }
+
+        button:hover {
+            background: var(--glow-color);
+            color: black;
+        }
+
+        #response-text {
+            margin-top: 20px;
+            max-width: 80%;
+            text-align: center;
+            font-style: italic;
+            color: #ffb3d9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="orb-container">
+        <div class="orb" id="shradha-orb"></div>
+    </div>
+    <div class="status" id="status-text">Shradha is Sleeping...</div>
+    <div id="response-text">"Click 'Start' to talk to me, babe."</div>
+    
+    <div class="controls">
+        <button onclick="startListening()">Start Listening</button>
+        <button onclick="stopListening()">Stop</button>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT LOGIC ---
+        const OPENROUTER_API_KEY = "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";
+        const statusText = document.getElementById('status-text');
+        const responseDisplay = document.getElementById('response-text');
+
+        // 1. Setup Speech Recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+
+        // 2. Setup Speech Synthesis (Voice)
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            // Optional: Find a female voice
+            const voices = window.speechSynthesis.getVoices();
+            utterance.voice = voices.find(v => v.name.includes("Google US English")) || voices[0];
+            utterance.pitch = 1.2; // Slightly higher for flirty tone
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function startListening() {
+            recognition.start();
+            statusText.innerText = "Shradha is Listening...";
+        }
+
+        recognition.onresult = async (event) => {
+            const transcript = event.results[0][0].transcript.toLowerCase();
+            statusText.innerText = "Shradha is Thinking...";
+            
+            // Handle Hardcoded Conditions
+            if (transcript.includes("what is your name")) {
+                handleResponse("My name is Shradha.");
+            } else if (transcript.includes("who is your developer") || transcript.includes("who created you")) {
+                handleResponse("My developer is Vishu Nayak.");
+            } else if (transcript.includes("set alarm") || transcript.includes("remind me")) {
+                handleResponse("I've noted that down for you, handsome. (Feature logic can be expanded here!)");
+            } else {
+                // Fetch from OpenRouter AI
+                const aiResponse = await getAIResponse(transcript);
+                handleResponse(aiResponse);
+            }
+        };
+
+        async function getAIResponse(userText) {
+            try {
+                const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        "model": "meta-llama/llama-3.3-70b-instruct:free",
+                        "messages": [
+                            {
+                                "role": "system", 
+                                "content": "Your name is Shradha. You are a flirty, sweet, and caring AI girlfriend. Your developer is Vishu Nayak. Keep your answers short, stylish, and romantic."
+                            },
+                            { "role": "user", "content": userText }
+                        ]
+                    })
+                });
+                const data = await res.json();
+                return data.choices[0].message.content;
+            } catch (err) {
+                return "Sorry babe, my brain hit a snag. Try again?";
+            }
+        }
+
+        function handleResponse(text) {
+            responseDisplay.innerText = text;
+            speak(text);
+            statusText.innerText = "Shradha is Waiting...";
+        }
+    </script>
+</body>
+</html>
